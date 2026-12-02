@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="description" content="4.2 × 4.0 m 单间 3D 复原，手机可旋转查看" />
-<title>房间 3D · 16.8 ㎡</title>
+<title>房间 3D · 19.3 ㎡</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#EDEAE3;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
@@ -59,10 +59,11 @@
 <div id="load"><div class="box">正在构建房间<div class="bar"><i></i></div></div></div>
 <div id="hud">
   <h1>房间 3D</h1>
-  <div class="sub">按 7 张现况照 + 3 段视频复原</div>
-  <div class="row"><span>套内面积</span><span>16.8 ㎡</span></div>
-  <div class="row"><span>开间 × 进深</span><span>4.2 × 4.0 m</span></div>
-  <div class="row"><span>厨房台面</span><span>2.86 m</span></div>
+  <div class="sub">按 8 张现况照 + 3 段视频复原</div>
+  <div class="row"><span>套内面积</span><span>19.3 ㎡</span></div>
+  <div class="row"><span>开间 × 进深</span><span>4.2 × 4.6 m</span></div>
+  <div class="row"><span>厨房台面</span><span>1.65 m（顶到窗墙）</span></div>
+  <div class="row"><span>卫生间</span><span>1.8 × 2.0 m</span></div>
   <div class="row"><span>层高</span><span>2.7 m</span></div>
   <hr/>
   <button id="bCeil">天花板</button>
@@ -115,13 +116,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-/* 坐标系：X 0→4.2 由西向东，Z 0→4.0 由北向南，Y 向上
-   北墙 z=0   卫生间门 → 墙垛（立镜） → 厨房台面，台面一直做到东墙角
-   东墙 x=4.2 整面窗（南端被床挡掉一截）
-   南墙 z=4.0 绿墙：床（床头贴绿墙）→ 床头桌 → 沙发
+/* 坐标系：X 0→4.2 由西向东，Z 0→4.6 由北向南，Y 向上
+   北墙 z=0   白墙+立镜 0–1.55 → 卫生间门 1.55–2.30 → 墙垛 2.30–2.55 → 厨房台面 2.55–4.20（1.65 m，右端顶到窗墙）
+   东墙 x=4.2 窗 z 0.35–2.35
+   南墙 z=4.6 绿墙：沙发 → 床头桌 → 床（床头贴绿墙）
    西墙 x=0   入户门 → 书桌 → 衣架
-   卫生间是北墙外的附属空间，门开在北墙西端 */
-const W = 4.2, D = 4.0, H = 2.7;
+   卫生间在北墙外：1.8 宽 × 2.0 深，门靠厨房那一头 */
+const W = 4.2, D = 4.6, H = 2.7;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -141,10 +142,10 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xEDEAE3);
 
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.05, 120);
-camera.position.set(6.9, 4.4, 7.5);
+camera.position.set(7.4, 4.9, 8.6);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(2.1, 1.0, 2.0);
+controls.target.set(2.1, 1.0, 2.3);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.maxPolarAngle = Math.PI * 0.495;
@@ -231,6 +232,32 @@ const waffle = tex((g, s) => {
 });
 waffle.repeat.set(2, 2);
 
+/* 镜面：用一张柔和的"室内倒影"贴图冒充反射，比纯灰板真实得多 */
+const mirrorTex = tex((g, s) => {
+  const grd = g.createLinearGradient(0, 0, s * 0.6, s);
+  grd.addColorStop(0, '#eef4f6');
+  grd.addColorStop(0.42, '#d6e2e4');
+  grd.addColorStop(0.62, '#c3d0d2');
+  grd.addColorStop(1, '#dcd3c4');
+  g.fillStyle = grd; g.fillRect(0, 0, s, s);
+  // 反射里的墙与地面分界
+  g.fillStyle = 'rgba(150,164,164,.30)';
+  g.fillRect(0, s * 0.60, s, s * 0.02);
+  g.fillStyle = 'rgba(196,172,140,.26)';
+  g.fillRect(0, s * 0.62, s, s * 0.38);
+  // 左侧一块偏亮的窗光
+  const gl = g.createLinearGradient(0, 0, s * 0.34, 0);
+  gl.addColorStop(0, 'rgba(255,255,255,.55)');
+  gl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gl; g.fillRect(0, 0, s * 0.34, s);
+  // 深色的家具虚影
+  g.fillStyle = 'rgba(96,104,108,.16)';
+  g.fillRect(s * 0.12, s * 0.40, s * 0.20, s * 0.22);
+  g.fillStyle = 'rgba(120,124,126,.12)';
+  g.fillRect(s * 0.55, s * 0.46, s * 0.24, s * 0.16);
+});
+mirrorTex.wrapS = mirrorTex.wrapT = THREE.ClampToEdgeWrapping;
+
 const M = {
   wall: new THREE.MeshStandardMaterial({ color: 0xF4F2EC, roughness: 0.96, side: THREE.FrontSide }),
   green: new THREE.MeshStandardMaterial({ color: 0x8B9C7C, roughness: 0.94, side: THREE.FrontSide }),
@@ -257,8 +284,8 @@ const M = {
   black: new THREE.MeshStandardMaterial({ color: 0x1D1D20, roughness: 0.58 }),
   red: new THREE.MeshStandardMaterial({ color: 0x9B3B32, roughness: 0.75 }),
   ceiling: new THREE.MeshStandardMaterial({ color: 0xF8F6F1, roughness: 1, side: THREE.DoubleSide }),
-  mirror: new THREE.MeshStandardMaterial({ color: 0xCFDCDE, roughness: 0.14, metalness: 0.45 }),
-  lamp: new THREE.MeshStandardMaterial({ color: 0xFFF0D6, roughness: 0.6, emissive: 0x2a1e0e }),
+  mirror: new THREE.MeshStandardMaterial({ color: 0xF2F7F8, map: mirrorTex, roughness: 0.10, metalness: 0.10 }),
+  lamp: new THREE.MeshStandardMaterial({ color: 0xFFFBF0, roughness: 0.5, emissive: 0xFFE7BE, emissiveIntensity: 0.85 }),
   doorLeaf: new THREE.MeshStandardMaterial({ color: 0xE4DCCB, roughness: 0.55, metalness: 0.12 })
 };
 
@@ -288,9 +315,9 @@ floor.position.set(W / 2, 0, D / 2);
 floor.receiveShadow = true;
 scene.add(floor);
 
-const bathFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.6), M.bathFloor);
+const bathFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.0), M.bathFloor);
 bathFloor.rotation.x = -Math.PI / 2;
-bathFloor.position.set(0.675, 0.004, -0.8);
+bathFloor.position.set(1.65, 0.004, -1.0);
 bathFloor.receiveShadow = true;
 scene.add(bathFloor);
 
@@ -299,17 +326,17 @@ ceiling.rotation.x = Math.PI / 2;
 ceiling.position.set(W / 2, H, D / 2);
 ceiling.visible = false;
 scene.add(ceiling);
-const ceilBath = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.6), M.ceiling);
+const ceilBath = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.0), M.ceiling);
 ceilBath.rotation.x = Math.PI / 2;
-ceilBath.position.set(0.675, H, -0.8);
+ceilBath.position.set(1.65, H, -1.0);
 ceilBath.visible = false;
 scene.add(ceilBath);
 
 /* ---------- 四面墙 ---------- */
-// 北墙 z=0：卫生间门洞 0.10–0.80，其余实墙
-wallPlane(0.10, H, 0.05, H / 2, 0, 0, M.wall);
-wallPlane(W - 0.80, H, (0.80 + W) / 2, H / 2, 0, 0, M.wall);
-wallPlane(0.70, H - 2.05, 0.45, (2.05 + H) / 2, 0, 0, M.wall);
+// 北墙 z=0：白墙 0–1.55（立镜靠这） → 卫生间门洞 1.55–2.30 → 墙垛 2.30–2.55 → 厨房 2.55–4.20
+wallPlane(1.55, H, 0.775, H / 2, 0, 0, M.wall);
+wallPlane(1.90, H, 3.25, H / 2, 0, 0, M.wall);
+wallPlane(0.75, H - 2.05, 1.925, (2.05 + H) / 2, 0, 0, M.wall);
 
 // 南墙 z=D：整面绿墙
 wallPlane(W, H, W / 2, H / 2, D, Math.PI, M.green);
@@ -319,16 +346,16 @@ wallPlane(0.20, H, 0, H / 2, 0.10, Math.PI / 2, M.wall);
 wallPlane(D - 1.10, H, 0, H / 2, (1.10 + D) / 2, Math.PI / 2, M.wall);
 wallPlane(0.90, H - 2.05, 0, (2.05 + H) / 2, 0.65, Math.PI / 2, M.wall);
 
-// 东墙 x=W：窗洞 z 0.70–2.75，窗台 0.45，窗高到 2.25
-wallPlane(0.70, H, W, H / 2, 0.35, -Math.PI / 2, M.wall);
-wallPlane(D - 2.75, H, W, H / 2, (2.75 + D) / 2, -Math.PI / 2, M.wall);
-wallPlane(2.05, 0.45, W, 0.225, 1.725, -Math.PI / 2, M.wall);
-wallPlane(2.05, H - 2.25, W, (2.25 + H) / 2, 1.725, -Math.PI / 2, M.wall);
+// 东墙 x=W：窗洞 z 0.35–2.35，窗台 0.45，窗高到 2.25
+wallPlane(0.35, H, W, H / 2, 0.175, -Math.PI / 2, M.wall);
+wallPlane(D - 2.35, H, W, H / 2, (2.35 + D) / 2, -Math.PI / 2, M.wall);
+wallPlane(2.00, 0.45, W, 0.225, 1.35, -Math.PI / 2, M.wall);
+wallPlane(2.00, H - 2.25, W, (2.25 + H) / 2, 1.35, -Math.PI / 2, M.wall);
 
-// 卫生间（北墙外侧）
-wallPlane(1.35, H, 0.675, H / 2, -1.6, 0, M.wall);
-wallPlane(1.6, H, 0, H / 2, -0.80, Math.PI / 2, M.wall);
-wallPlane(1.6, H, 1.35, H / 2, -0.80, -Math.PI / 2, M.wall);
+// 卫生间（北墙外侧，1.8 宽 × 2.0 深；门靠东侧，也就是靠厨房那头）
+wallPlane(1.80, H, 1.65, H / 2, -2.0, 0, M.wall);
+wallPlane(2.0, H, 0.75, H / 2, -1.0, Math.PI / 2, M.wall);
+wallPlane(2.0, H, 2.55, H / 2, -1.0, -Math.PI / 2, M.wall);
 
 /* 窗外：一层浅天光，避免玻璃透出空背景 */
 const skyTex = tex((g, s) => {
@@ -349,39 +376,40 @@ const skyTex = tex((g, s) => {
 skyTex.wrapS = skyTex.wrapT = THREE.ClampToEdgeWrapping;
 const skyM = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.4), new THREE.MeshBasicMaterial({ map: skyTex }));
 skyM.rotation.y = -Math.PI / 2;
-skyM.position.set(W + 0.14, 1.3, 1.725);
+skyM.position.set(W + 0.14, 1.3, 1.35);
 scene.add(skyM);
 
 /* 窗玻璃 + 窗框 + 窗帘 */
-const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.7), M.glass);
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.7), M.glass);
 glass.rotation.y = -Math.PI / 2;
-glass.position.set(W - 0.03, 1.35, 1.725);
+glass.position.set(W - 0.03, 1.35, 1.35);
 scene.add(glass);
-box(W - 0.06, W, 0.42, 0.47, 0.70, 2.75, M.steel);
-box(W - 0.06, W, 2.21, 2.26, 0.70, 2.75, M.steel);
-box(W - 0.06, W, 0.46, 2.22, 0.70, 0.75, M.steel);
-box(W - 0.06, W, 0.46, 2.22, 2.70, 2.75, M.steel);
-box(W - 0.06, W, 0.46, 2.22, 1.70, 1.75, M.steel);
-const railS = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.45, 10), M.steel);
+box(W - 0.06, W, 0.42, 0.47, 0.35, 2.35, M.steel);
+box(W - 0.06, W, 2.21, 2.26, 0.35, 2.35, M.steel);
+box(W - 0.06, W, 0.46, 2.22, 0.35, 0.40, M.steel);
+box(W - 0.06, W, 0.46, 2.22, 2.30, 2.35, M.steel);
+box(W - 0.06, W, 0.46, 2.22, 1.33, 1.38, M.steel);
+const railS = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.1, 10), M.steel);
 railS.rotation.x = Math.PI / 2;
-railS.position.set(W - 0.17, 2.34, 1.73);
+railS.position.set(W - 0.17, 2.34, 1.35);
 scene.add(railS);
 const sheer = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 1.95), M.sheer);
 sheer.rotation.y = -Math.PI / 2;
-sheer.position.set(W - 0.10, 1.33, 1.32);
+sheer.position.set(W - 0.10, 1.33, 1.00);
 scene.add(sheer);
-const blackout = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 2.0), M.blackout);
+const blackout = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 2.0), M.blackout);
 blackout.rotation.y = -Math.PI / 2;
-blackout.position.set(W - 0.05, 1.3, 2.40);
+blackout.position.set(W - 0.05, 1.3, 2.05);
 scene.add(blackout);
 
 /* 踢脚线 */
-box(0.80, W, 0, 0.075, 0, 0.014, M.white, false);
+box(0, 1.55, 0, 0.075, 0, 0.014, M.white, false);
+box(2.30, 2.55, 0, 0.075, 0, 0.014, M.white, false);
 box(0, W, 0, 0.075, D - 0.014, D, M.white, false);
 box(0.014, 0.028, 0, 0.075, 1.10, D, M.white, false);
 box(W - 0.014, W, 0, 0.075, 0, D, M.white, false);
 
-/* ---------- 入户门 ---------- */
+/* ---------- 入户门（西墙北端） ---------- */
 box(0.0, 0.05, 0.02, 2.05, 0.22, 1.08, M.doorLeaf);
 box(0.05, 0.075, 0.05, 2.02, 0.24, 1.06, M.doorLeaf, false);
 box(0.075, 0.095, 0.95, 1.09, 0.94, 1.02, M.black);
@@ -394,107 +422,131 @@ box(-0.01, 0.02, 0, 2.12, 0.15, 0.21, M.white, false);
 box(-0.01, 0.02, 0, 2.12, 1.09, 1.15, M.white, false);
 box(-0.01, 0.02, 2.05, 2.12, 0.15, 1.15, M.white, false);
 
-/* 门禁面板 + 开关（西墙，门与书桌之间） */
-box(0.0, 0.035, 1.36, 1.62, 1.18, 1.58, M.white);
-box(0.012, 0.03, 1.39, 1.5, 1.21, 1.55, new THREE.MeshStandardMaterial({ color: 0x2c3a44, roughness: 0.4 }));
-box(0.0, 0.02, 1.12, 1.26, 1.16, 1.28, M.white);
-box(0.0, 0.02, 1.12, 1.26, 1.31, 1.43, M.white);
+/* 门禁面板 + 开关（西墙，门南侧、书桌上方） */
+box(0.0, 0.035, 1.36, 1.62, 1.19, 1.59, M.white);
+box(0.012, 0.03, 1.39, 1.5, 1.22, 1.56, new THREE.MeshStandardMaterial({ color: 0x2c3a44, roughness: 0.4 }));
+box(0.0, 0.02, 1.10, 1.24, 1.64, 1.76, M.white);
+box(0.0, 0.02, 1.10, 1.24, 1.80, 1.92, M.white);
 
-/* ---------- 厨房（北墙 z=0）：从卫生间墙垛一直到东墙角，台面 2.86 m ---------- */
-const kx1 = 1.30, kx2 = 4.14;
-// 白瓷砖墙（台面以上到吊顶）
-box(kx1 - 0.02, kx2, 0.86, 2.20, 0, 0.014, M.tile, false);
-// 台面
+/* ---------- 厨房（北墙 z=0）：2.55–4.20，台面 1.65 m，右端紧贴窗墙 ---------- */
+const kx1 = 2.55, kx2 = 4.20;
+// 白瓷砖墙（台面以上到吊顶下沿 2.26）
+box(kx1, kx2, 0.86, 2.26, 0, 0.014, M.tile, false);
+// 吊顶：厨房上方那块明显低一截的顶
+box(kx1, kx2, 2.26, H, 0, 0.40, M.wall, false);
+// 台面（右端顶到窗墙 x=4.20）
 box(kx1, kx2, 0.82, 0.88, 0, 0.60, M.counter);
-// 木色下柜：水槽段 + 洗衣机右边的收纳段
-box(kx1 + 0.01, 2.56, 0.06, 0.82, 0.02, 0.58, M.cabinet);
-box(3.22, kx2 - 0.01, 0.04, 0.82, 0.02, 0.58, M.cabinet);
-[1.72, 2.14, 3.54, 3.86].forEach(x => box(x - 0.006, x + 0.006, 0.07, 0.80, 0.575, 0.585, M.woodDark, false));
-// 滚筒洗衣机（嵌在台面下）
-box(2.58, 3.20, 0.02, 0.80, 0.02, 0.58, M.white);
-box(2.60, 3.18, 0.62, 0.72, 0.56, 0.585, M.white, false);
+// 木色下柜（水槽段）
+box(kx1 + 0.01, 3.14, 0.06, 0.82, 0.02, 0.58, M.cabinet);
+[2.84].forEach(x => box(x - 0.006, x + 0.006, 0.07, 0.80, 0.575, 0.585, M.woodDark, false));
+// 水槽与洗衣机之间的白色开放格
+box(3.16, 3.54, 0.02, 0.80, 0.02, 0.58, M.white);
+box(3.16, 3.54, 0.40, 0.42, 0.02, 0.58, M.white, false);
+box(3.16, 3.54, 0.02, 0.80, 0.56, 0.58, M.white, false);
+// 滚筒洗衣机（最东端，紧贴窗墙）
+box(3.56, 4.18, 0.02, 0.80, 0.02, 0.58, M.white);
+box(3.58, 4.16, 0.62, 0.72, 0.56, 0.585, M.white, false);
 const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.03, 28), M.metal);
 drum.rotation.x = Math.PI / 2;
-drum.position.set(2.89, 0.40, 0.60);
+drum.position.set(3.87, 0.40, 0.60);
 scene.add(drum);
 const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 24), M.glass);
 drumGlass.rotation.x = Math.PI / 2;
-drumGlass.position.set(2.89, 0.40, 0.605);
+drumGlass.position.set(3.87, 0.40, 0.605);
 scene.add(drumGlass);
 
 // 水槽 + 龙头（台面西段）
-box(1.92, 2.52, 0.80, 0.855, 0.12, 0.50, M.steel);
-const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 12), M.steel);
-tap.position.set(2.22, 0.98, 0.09);
+box(2.64, 3.12, 0.848, 0.857, 0.10, 0.52, M.steel);
+box(2.68, 3.08, 0.795, 0.852, 0.14, 0.48, new THREE.MeshStandardMaterial({ color: 0xA9AEB0, roughness: 0.35, metalness: 0.7 }));
+box(2.73, 3.03, 0.795, 0.80, 0.19, 0.43, new THREE.MeshStandardMaterial({ color: 0x8E9497, roughness: 0.4, metalness: 0.6 }));
+const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.30, 12), M.steel);
+tap.position.set(2.88, 1.00, 0.07);
 scene.add(tap);
-const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 12), M.steel);
+const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.20, 12), M.steel);
 spout.rotation.x = Math.PI / 2;
-spout.position.set(2.22, 1.1, 0.17);
+spout.position.set(2.88, 1.14, 0.17);
 scene.add(spout);
 
-// 侧吸油烟机（水槽西侧上方，正对灶位）
-box(1.32, 1.94, 1.66, 1.76, 0.02, 0.38, M.black);
-box(1.44, 1.82, 1.76, 2.38, 0.02, 0.16, M.black);
-box(1.52, 1.74, 2.38, 2.46, 0.02, 0.20, M.steel, false);
+// 侧吸油烟机（水槽左上方）
+box(2.80, 3.48, 1.60, 1.72, 0.02, 0.42, M.black);
+box(2.82, 3.46, 1.55, 1.60, 0.02, 0.14, M.black);
+// 白色烟道罩（机身顶到吊顶）
+box(3.00, 3.28, 1.72, 2.26, 0.02, 0.28, M.white, false);
 
 // 台面上零星物品
-[[1.36, 0.055, 0.26, 0xE8DCC6], [1.48, 0.05, 0.34, 0x9DB98C], [1.58, 0.045, 0.24, 0xF2E9D8],
- [3.38, 0.09, 0.24, 0xF6F2E6], [3.56, 0.08, 0.20, 0xC7D4DE], [3.72, 0.06, 0.30, 0xE3D3B8]].forEach(([x, r, z, c]) => {
+[[2.68, 0.055, 0.26, 0x4E6FA8], [2.76, 0.05, 0.34, 0x9DB98C], [2.72, 0.045, 0.42, 0xF2E9D8],
+ [3.20, 0.06, 0.22, 0xE8DCC6], [3.34, 0.05, 0.30, 0xC7D4DE], [3.48, 0.055, 0.18, 0xF6F2E6]].forEach(([x, r, z, c]) => {
   const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 2.6, 16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
   b.position.set(x, 0.88 + r * 1.3, z);
   b.castShadow = true;
   scene.add(b);
 });
-// 碗碟沥水架 + 两个收纳纸盒
-box(3.30, 3.72, 0.88, 0.94, 0.10, 0.46, M.steel, false);
-for (let i = 0; i < 4; i++) box(3.34 + i * 0.09, 3.41 + i * 0.09, 0.94, 1.06, 0.14, 0.42, M.white, false);
-box(3.86, 4.10, 0.88, 1.02, 0.10, 0.40, new THREE.MeshStandardMaterial({ color: 0xE8DCC6, roughness: 0.85 }));
+// 黄色叠放小盒 + 团起来的抹布
+box(3.62, 3.78, 0.88, 1.02, 0.18, 0.34, new THREE.MeshStandardMaterial({ color: 0xE8C64B, roughness: 0.85 }));
+box(3.30, 3.48, 0.88, 0.95, 0.14, 0.30, new THREE.MeshStandardMaterial({ color: 0x2C2F35, roughness: 0.95 }));
 
-/* 立镜：斜靠在卫生间门与台面之间的墙垛上（上沿贴墙、下沿离墙） */
+/* 拖把 + 扫把 + 水桶（厨房西端、卫生间墙垛前的地面角落） */
+const mop = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.32, 10), M.steel);
+mop.position.set(2.44, 0.66, 0.30);
+mop.rotation.z = 0.12;
+mop.rotation.x = -0.06;
+scene.add(mop);
+const broom = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 1.18, 10), M.woodLight);
+broom.position.set(2.52, 0.60, 0.16);
+broom.rotation.z = -0.07;
+scene.add(broom);
+box(2.36, 2.52, 0, 0.20, 0.10, 0.40, new THREE.MeshStandardMaterial({ color: 0x6FA0C0, roughness: 0.7 }), false);
+
+/* 立镜：白墙上立着靠（卫生间门左边那一大段白墙，就是它靠的地方） */
 const mirrorG = new THREE.Group();
-mirrorG.position.set(1.02, 0, 0.30);
-mirrorG.rotation.set(-0.10, 0.10, 0);
-const mGlass = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.74, 0.018), M.mirror);
-mGlass.position.set(0, 0.89, 0.004);
-const mFrame = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.78, 0.032), M.woodLight);
-mFrame.position.set(0, 0.89, -0.008);
+mirrorG.position.set(0.96, 0, 0.22);
+mirrorG.rotation.x = -0.094;
+mirrorG.rotation.y = -0.03;
+const mGlass = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.78, 0.014), M.mirror);
+mGlass.position.set(0, 0.91, 0.012);
+const mFrame = new THREE.Mesh(new THREE.BoxGeometry(0.755, 1.82, 0.026), new THREE.MeshStandardMaterial({ color: 0xE8E6E0, roughness: 0.4, metalness: 0.2 }));
+mFrame.position.set(0, 0.91, 0);
 mFrame.castShadow = true;
 mirrorG.add(mFrame, mGlass);
 scene.add(mirrorG);
 
-/* 折叠晾衣架 + 拖把（台面东段前方） */
-for (let i = 0; i < 5; i++) {
-  box(3.30 + i * 0.05, 3.33 + i * 0.05, 1.02, 1.30, 0.02, 0.035, M.metal, false);
-}
-box(3.28, 3.58, 1.30, 1.33, 0.02, 0.04, M.metal, false);
-const mop = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 10), M.steel);
-mop.position.set(3.62, 0.65, 0.70);
-mop.rotation.z = 0.1;
-scene.add(mop);
-box(3.55, 3.68, 0, 0.03, 0.64, 0.78, M.white, false);
 
-/* ---------- 卫生间内部 ---------- */
-box(0.15, 0.5, 0.38, 0.42, -0.95, -0.62, M.white, false);
-box(0.2, 0.45, 0.0, 0.38, -0.92, -0.66, M.white, false);
-box(0.18, 0.47, 0.42, 0.78, -1.55, -1.32, M.white, false);
-box(0.9, 1.28, 0.0, 0.82, -0.75, -0.42, M.white, false);
-box(0.86, 1.32, 0.82, 0.86, -0.78, -0.4, M.counter, false);
-const bMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.6), M.mirror);
-bMirror.position.set(1.05, 1.5, -1.58);
-bMirror.rotation.y = Math.PI;
+/* ---------- 卫生间内部（1.8 宽 × 2.0 深，门开在东侧、靠厨房那头） ---------- */
+// 洗手台（东墙，进门右手边）
+box(2.06, 2.53, 0.0, 0.80, -1.58, -0.84, M.white, false);
+box(2.04, 2.53, 0.80, 0.845, -1.60, -0.82, M.counter, false);
+box(2.12, 2.44, 0.845, 0.862, -1.48, -0.92, new THREE.MeshStandardMaterial({ color: 0xEDEEE9, roughness: 0.35 }), false);
+// 洗手镜（东墙，竖着）
+const bMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.72), M.mirror);
+bMirror.position.set(2.52, 1.48, -1.20);
+bMirror.rotation.y = -Math.PI / 2;
 scene.add(bMirror);
-box(0.02, 0.04, 1.9, 2.1, -1.3, -0.5, M.steel, false);
+// 马桶（正对门，靠北墙）
+box(1.62, 2.02, 0.0, 0.40, -1.78, -1.40, M.white);
+box(1.59, 2.05, 0.40, 0.44, -1.84, -1.38, M.white);
+box(1.62, 2.02, 0.40, 0.86, -1.98, -1.78, M.white);
+box(1.64, 2.00, 0.86, 0.884, -1.98, -1.80, M.white, false);
+// 淋浴（西侧）
+box(0.77, 0.80, 1.95, 2.15, -1.50, -0.90, M.steel, false);
+box(0.80, 0.94, 1.98, 2.01, -1.24, -1.20, M.steel, false);
+const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.02, 16), M.steel);
+showerHead.position.set(0.98, 1.97, -1.22);
+scene.add(showerHead);
+// 地漏
+box(1.05, 1.19, 0.0, 0.006, -1.16, -1.02, M.steel, false);
+// 门扇：铰在东侧门垈，向内开、贴东墙
 const bDoor = new THREE.Group();
-bDoor.position.set(0.8, 0, 0);
-const bLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.02, 0.035), M.white);
-bLeaf.position.set(-0.34, 1.01, 0);
+bDoor.position.set(2.30, 0, -0.03);
+const bLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.74, 2.02, 0.035), M.white);
+bLeaf.position.set(-0.37, 1.01, 0);
+bLeaf.castShadow = true;
 bDoor.add(bLeaf);
-bDoor.rotation.y = -1.15;
+bDoor.rotation.y = -1.50;
 scene.add(bDoor);
 
 /* ---------- 南墙（绿墙）：床 → 床头桌 → 沙发 ---------- */
-// 床 1.5×2.0：床头贴绿墙（床头桌这一侧），长边顺东墙（窗）
-const bx1 = 2.60, bx2 = 4.12, bz1 = 1.98, bz2 = 3.96;
+// 床 1.5×2.0：床头贴绿墙（床头桌这一侧），长边顺东墙（窗），床尾到台面正好 2.0 m
+const bx1 = 2.62, bx2 = 4.12, bz1 = 2.60, bz2 = 4.58;
 [[bx1 + 0.04, bz1 + 0.04], [bx2 - 0.04, bz1 + 0.04], [bx1 + 0.04, bz2 - 0.06], [bx2 - 0.04, bz2 - 0.06]].forEach(([x, z]) => {
   box(x - 0.025, x + 0.025, 0, 0.32, z - 0.025, z + 0.025, M.metal);
 });
@@ -522,7 +574,7 @@ for (let i = 0; i <= 11; i++) {
 box(bx1, bx2, 0.60, 0.64, bz2 - 0.055, bz2 - 0.025, M.metal);
 
 // 床头木桌 0.45（床的西侧，贴绿墙）
-const tx1 = 2.12, tx2 = 2.57, tz1 = 3.50, tz2 = 3.95;
+const tx1 = 2.12, tx2 = 2.57, tz1 = 4.10, tz2 = 4.56;
 box(tx1, tx2, 0.48, 0.52, tz1, tz2, M.woodDark);
 [[tx1 + 0.03, tz1 + 0.03], [tx2 - 0.03, tz1 + 0.03], [tx1 + 0.03, tz2 - 0.03], [tx2 - 0.03, tz2 - 0.03]].forEach(([x, z]) => {
   box(x - 0.018, x + 0.018, 0, 0.48, z - 0.018, z + 0.018, M.metal);
@@ -535,7 +587,7 @@ box(tx1 + 0.05, tx1 + 0.29, 0.545, 0.74, tz1 + 0.052, tz1 + 0.062, new THREE.Mes
 box(tx1 + 0.34, tx1 + 0.42, 0.52, 0.58, tz1 + 0.10, tz1 + 0.22, new THREE.MeshStandardMaterial({ color: 0xCFE0D6, roughness: 0.7 }));
 
 // 沙发（白格纹布艺 1.35，贴绿墙，紧挨床头桌）
-const sx1 = 0.74, sx2 = 2.09, sz1 = 3.28, sz2 = 3.96;
+const sx1 = 0.74, sx2 = 2.09, sz1 = 3.90, sz2 = 4.56;
 box(sx1, sx2, 0.06, 0.16, sz1, sz2, M.sofa);
 [[sx1 + 0.06, sz1 + 0.06], [sx2 - 0.06, sz1 + 0.06], [sx1 + 0.06, sz2 - 0.06], [sx2 - 0.06, sz2 - 0.06]].forEach(([x, z]) => {
   box(x - 0.022, x + 0.022, 0, 0.08, z - 0.022, z + 0.022, M.woodDark);
@@ -561,26 +613,26 @@ box(sx1 + 0.05, sx2 - 0.05, 0.5, 0.78, sz2 - 0.19, sz2 - 0.09, M.sofa);
   });
 
 /* ---------- 西墙：书桌 → 衣架 ---------- */
-box(0.02, 0.62, 0.74, 0.78, 1.32, 2.52, M.white);
-[[0.06, 1.36], [0.58, 1.36], [0.06, 2.48], [0.58, 2.48]].forEach(([x, z]) => {
+box(0.02, 0.62, 0.74, 0.78, 1.28, 2.48, M.white);
+[[0.06, 1.32], [0.58, 1.32], [0.06, 2.44], [0.58, 2.44]].forEach(([x, z]) => {
   box(x - 0.018, x + 0.018, 0, 0.74, z - 0.018, z + 0.018, M.steel);
 });
 // 笔记本（开盖，面向坐在东侧的人）
-box(0.16, 0.45, 0.78, 0.795, 1.52, 1.9, M.steel);
-box(0.14, 0.175, 0.795, 1.045, 1.52, 1.9, M.black);
-box(0.175, 0.185, 0.815, 1.025, 1.545, 1.875, new THREE.MeshStandardMaterial({ color: 0x9FB6C4, roughness: 0.25, emissive: 0x24323c }));
+box(0.16, 0.45, 0.78, 0.795, 1.48, 1.86, M.steel);
+box(0.14, 0.175, 0.795, 1.045, 1.48, 1.86, M.black);
+box(0.175, 0.185, 0.815, 1.025, 1.505, 1.835, new THREE.MeshStandardMaterial({ color: 0x9FB6C4, roughness: 0.25, emissive: 0x24323c }));
 // 外接键盘（RGB）
-const kbd = box(0.25, 0.43, 0.78, 0.798, 1.72, 2.06, M.black);
+const kbd = box(0.25, 0.43, 0.78, 0.798, 1.68, 2.02, M.black);
 for (let i = 0; i < 9; i++) {
   const c = [0xE2574C, 0xE0A23C, 0x63A55F, 0x4A8FB8, 0x7E6BB5][i % 5];
-  box(0.27, 0.41, 0.798, 0.802, 1.74 + i * 0.035, 1.77 + i * 0.035, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), false);
+  box(0.27, 0.41, 0.798, 0.802, 1.70 + i * 0.035, 1.73 + i * 0.035, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), false);
 }
-box(0.28, 0.44, 0.78, 0.782, 2.12, 2.32, M.black, false);
+box(0.28, 0.44, 0.78, 0.782, 2.08, 2.28, M.black, false);
 const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.035, 14, 10), M.black);
 mouse.scale.set(1, 0.55, 1.35);
-mouse.position.set(0.36, 0.795, 2.24);
+mouse.position.set(0.36, 0.795, 2.20);
 scene.add(mouse);
-box(0.3, 0.44, 0.78, 0.85, 2.36, 2.5, M.black);
+box(0.3, 0.44, 0.78, 0.85, 2.32, 2.46, M.black);
 
 const chair = new THREE.Group();
 const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.4), M.red);
@@ -597,57 +649,78 @@ for (let i = 0; i < 5; i++) {
   leg.translateX(0.12);
   chair.add(leg);
 }
-chair.position.set(0.92, 0, 2.05);
+chair.position.set(0.90, 0, 2.05);
 chair.rotation.y = -1.75;
 scene.add(chair);
-// 椅背搭的外套
-box(0.86, 1.0, 0.5, 0.96, 1.95, 2.02, new THREE.MeshStandardMaterial({ color: 0x2B3550, roughness: 0.95 }));
+// 椅背搭的深蓝外套（跟着椅子一起转）
+const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.075), new THREE.MeshStandardMaterial({ color: 0x2B3550, roughness: 0.95 }));
+jacket.position.set(0, 0.68, -0.19);
+jacket.rotation.x = 0.04;
+jacket.castShadow = true;
+chair.add(jacket);
+const jacketSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.1), new THREE.MeshStandardMaterial({ color: 0x2B3550, roughness: 0.95 }));
+jacketSleeve.position.set(-0.25, 0.72, -0.15);
+jacketSleeve.rotation.z = 0.1;
+chair.add(jacketSleeve);
 
 // 开放衣架 1.35（贴西墙）：南半截挂衣，北半截有隔板、隔板下方留空放箱子
-const wx1 = 0.02, wx2 = 0.5, wz1 = 2.56, wz2 = 3.95, wH = 1.98;
+const wx1 = 0.02, wx2 = 0.5, wz1 = 3.16, wz2 = 4.55, wH = 1.98;
 [[wx1 + 0.03, wz1], [wx2 - 0.03, wz1], [wx1 + 0.03, wz2 - 0.02], [wx2 - 0.03, wz2 - 0.02],
- [wx1 + 0.03, 3.28], [wx2 - 0.03, 3.28]].forEach(([x, z]) => {
+ [wx1 + 0.03, 3.88], [wx2 - 0.03, 3.88]].forEach(([x, z]) => {
   box(x - 0.019, x + 0.019, 0, wH, z - 0.019, z + 0.019, M.metal);
 });
 box(wx2 - 0.06, wx2, 0.2, 0.22, wz1, wz2, M.metal);
 box(wx1 + 0.02, wx2 - 0.02, 1.70, 1.73, wz1 + 0.02, wz2 - 0.02, M.woodLight);
-box(wx1 + 0.02, wx2 - 0.02, 1.42, 1.45, wz1 + 0.02, 3.26, M.woodLight);
+box(wx1 + 0.02, wx2 - 0.02, 1.42, 1.45, wz1 + 0.02, 3.86, M.woodLight);
 box(wx1 + 0.02, wx2 - 0.02, 1.94, 1.96, wz1, wz2, M.metal);
 const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.6, 12), M.metal);
 rod.rotation.x = Math.PI / 2;
-rod.position.set((wx1 + wx2) / 2, 1.62, 3.6);
+rod.position.set((wx1 + wx2) / 2, 1.62, 4.20);
 scene.add(rod);
 const cloth = [0xD8D2C4, 0x8C94A0, 0x3A4148, 0xEDE9E0, 0x5E6B72, 0xB9A78F, 0x2E3338, 0xCFC2A8];
 for (let i = 0; i < 7; i++) {
-  const z = 3.34 + i * 0.086;
+  const z = 3.94 + i * 0.086;
   const h = 0.62 + Math.random() * 0.26;
   const c = box(wx1 + 0.05, wx2 - 0.05, 1.60 - h, 1.60, z - 0.035, z + 0.035,
     new THREE.MeshStandardMaterial({ color: cloth[i % cloth.length], roughness: 0.95 }));
   c.rotation.x = (Math.random() - 0.5) * 0.04;
 }
 // 隔板上的杂物（北半截上层 + 顶层）
-box(wx1 + 0.06, wx1 + 0.2, 1.45, 1.6, 2.66, 2.78, M.white);
-box(wx1 + 0.06, wx1 + 0.15, 1.45, 1.56, 2.82, 2.92, M.blue);
-box(wx1 + 0.24, wx1 + 0.4, 1.45, 1.5, 2.64, 2.9, new THREE.MeshStandardMaterial({ color: 0xDCE8DA, roughness: 0.8 }));
-box(wx1 + 0.06, wx1 + 0.22, 1.73, 1.86, 2.7, 2.82, M.white);
-box(wx1 + 0.24, wx1 + 0.42, 1.73, 1.8, 3.4, 3.6, new THREE.MeshStandardMaterial({ color: 0xE8DCC6, roughness: 0.8 }));
+box(wx1 + 0.06, wx1 + 0.2, 1.45, 1.6, 3.26, 3.38, M.white);
+box(wx1 + 0.06, wx1 + 0.15, 1.45, 1.56, 3.42, 3.52, M.blue);
+box(wx1 + 0.24, wx1 + 0.4, 1.45, 1.5, 3.24, 3.50, new THREE.MeshStandardMaterial({ color: 0xDCE8DA, roughness: 0.8 }));
+box(wx1 + 0.06, wx1 + 0.22, 1.73, 1.86, 3.30, 3.42, M.white);
+box(wx1 + 0.24, wx1 + 0.42, 1.73, 1.8, 4.00, 4.20, new THREE.MeshStandardMaterial({ color: 0xE8DCC6, roughness: 0.8 }));
 
 /* ---------- 地面杂物 ---------- */
 // 蓝色收纳箱：正好塞进衣架北半截的留空里
-box(0.03, 0.47, 0, 0.34, 2.62, 3.22, M.plastic);
-box(0.015, 0.485, 0.34, 0.38, 2.6, 3.24, M.white);
-box(0.09, 0.41, 0.38, 0.4, 2.68, 3.16, new THREE.MeshStandardMaterial({ color: 0xC9D8E2, roughness: 0.5 }));
+box(0.03, 0.47, 0, 0.34, 3.22, 3.82, M.plastic);
+box(0.015, 0.485, 0.34, 0.38, 3.20, 3.84, M.white);
+box(0.09, 0.41, 0.38, 0.4, 3.28, 3.76, new THREE.MeshStandardMaterial({ color: 0xC9D8E2, roughness: 0.5 }));
 // 黑色行李箱：衣架北端旁边的地面上
-box(0.5, 0.86, 0, 0.58, 2.56, 2.9, M.black);
-box(0.54, 0.82, 0.58, 0.61, 2.6, 2.86, M.metal, false);
-// 门边垃圾袋
-box(0.24, 0.46, 0, 0.42, 1.18, 1.4, new THREE.MeshStandardMaterial({ color: 0x6E6E72, roughness: 0.9 }));
-box(0.24, 0.46, 0.42, 0.46, 1.18, 1.4, M.white, false);
+box(0.5, 0.86, 0, 0.58, 3.16, 3.50, M.black);
+box(0.54, 0.82, 0.58, 0.61, 3.20, 3.46, M.metal, false);
+// 垃圾桶（黑桶 + 白袋，立镜右边靠墙）
+box(0.00, 0.26, 0, 0.36, 0.05, 0.29, new THREE.MeshStandardMaterial({ color: 0x2A2C30, roughness: 0.85 }));
+box(0.00, 0.26, 0.36, 0.40, 0.05, 0.29, M.white, false);
+box(0.03, 0.23, 0.40, 0.42, 0.08, 0.26, new THREE.MeshStandardMaterial({ color: 0xF2F0EA, roughness: 0.9 }), false);
+// 矿泉水瓶（立镜前方的地面）
+const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.21, 16), new THREE.MeshStandardMaterial({ color: 0xDCE7E2, roughness: 0.3, transparent: true, opacity: 0.92 }));
+bottle.position.set(0.86, 0.105, 1.36);
+scene.add(bottle);
 
 /* ---------- 吸顶灯 ---------- */
 const ceilLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 28), M.lamp);
-ceilLamp.position.set(2.1, H - 0.03, 2.0);
+ceilLamp.position.set(2.1, H - 0.03, 2.3);
 scene.add(ceilLamp);
+
+// 卫生间灯（里面没窗，单独补一盏）
+const bathLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 24), M.lamp);
+bathLamp.position.set(1.65, H - 0.03, -1.1);
+scene.add(bathLamp);
+const bathLight = new THREE.PointLight(0xfff3e0, 3.2, 6.5, 2);
+bathLight.position.set(1.65, 2.42, -1.05);
+scene.add(bathLight);
 
 /* ---------- 标注 ---------- */
 const labels = new THREE.Group();
@@ -677,24 +750,50 @@ function addLabel(text, x, y, z) {
   sp.renderOrder = 20;
   labels.add(sp);
 }
-addLabel('厨房 2.86', 2.55, 1.80, 0.28);
-addLabel('卫生间', 0.45, 1.9, 0.06);
-addLabel('立镜', 1.02, 2.08, 0.52);
-addLabel('窗 2.05', 3.42, 2.44, 1.75);
-addLabel('床 1.5×2.0', 3.36, 1.28, 2.85);
-addLabel('床头桌', 2.34, 0.86, 3.72);
-addLabel('沙发', 1.42, 1.08, 3.58);
-addLabel('书桌 1.2', 0.35, 1.15, 1.9);
-addLabel('衣架 1.35', 0.28, 2.2, 3.3);
+addLabel('厨房 1.65', 3.38, 1.82, 0.30);
+addLabel('卫生间 1.8×2.0', 1.30, 1.96, 0.08);
+addLabel('立镜', 0.96, 2.06, 0.55);
+addLabel('窗 2.00', 3.44, 2.44, 1.35);
+addLabel('床 1.5×2.0', 3.38, 1.28, 3.55);
+addLabel('床尾→台面 2.0 m', 2.30, 0.42, 1.60);
+addLabel('床头桌', 2.34, 0.86, 4.32);
+addLabel('沙发', 1.42, 1.08, 4.20);
+addLabel('书桌 1.2', 0.35, 1.15, 1.85);
+addLabel('衣架 1.35', 0.28, 2.2, 3.85);
 addLabel('入户门', 0.16, 1.55, 0.66);
+
+/* ---------- 烘一张环境贴图：镜子真的映房间，而不是一块灰板 ---------- */
+const cubeRT = new THREE.WebGLCubeRenderTarget(128, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const cubeCam = new THREE.CubeCamera(0.25, 40, cubeRT);
+cubeCam.position.set(1.62, 1.38, 2.05);
+scene.add(cubeCam);
+const mirrors = [];
+scene.traverse(o => { if (o.material === M.mirror) mirrors.push(o); });
+mirrors.forEach(o => (o.visible = false));
+cubeCam.update(renderer, scene);
+mirrors.forEach(o => (o.visible = true));
+M.mirror.map = null;
+M.mirror.envMap = cubeRT.texture;
+M.mirror.color.set(0xFFFFFF);
+M.mirror.metalness = 0.97;
+M.mirror.roughness = 0.05;
+M.mirror.needsUpdate = true;
+M.steel.envMap = cubeRT.texture;
+M.steel.envMapIntensity = 0.7;
+M.steel.needsUpdate = true;
+M.glass.envMap = cubeRT.texture;
+M.glass.envMapIntensity = 0.6;
+M.glass.needsUpdate = true;
 
 /* ---------- 交互 ---------- */
 const CAM = {
-  top: [[2.1, 8.4, 5.4], [2.1, 0, 1.55], 56],
-  p1: [[3.70, 1.46, 1.70], [0.02, 0.98, 2.36], 76],
-  p2: [[1.72, 1.52, 1.02], [2.58, 0.72, 3.98], 76],
-  p3: [[0.84, 1.50, 3.00], [3.12, 1.00, 0.30], 76],
-  k: [[2.72, 1.36, 2.95], [2.72, 1.03, 0], 60]
+  top: [[2.05, 10.0, 8.0], [2.05, 0, 1.72], 54],
+  p1: [[3.60, 1.48, 2.05], [0.02, 1.02, 1.10], 76],
+  p2: [[1.85, 1.50, 1.30], [2.62, 0.75, 4.45], 76],
+  p3: [[3.02, 1.52, 4.10], [1.62, 1.06, 0.02], 80],
+  k: [[1.80, 1.35, 2.95], [1.80, 1.02, 0], 62],
+  bath: [[0.55, 1.52, 2.30], [0.80, 1.05, -1.60], 62],
+  btop: [[1.65, 4.6, -0.55], [1.65, 0, -1.05], 56]
 };
 const MOBILE = Math.min(innerWidth, innerHeight) < 640;
 const q = new URLSearchParams(location.search).get('cam');
@@ -709,8 +808,8 @@ if (CAM[q]) {
 function fitMobile(pos, tgt, fov) {
   if (!MOBILE) return [pos, tgt, fov];
   const t = new THREE.Vector3(...tgt);
-  const p = new THREE.Vector3(...pos).sub(t).multiplyScalar(1.27).add(t);
-  return [p.toArray(), tgt, Math.min(82, fov + 5)];
+  const p = new THREE.Vector3(...pos).sub(t).multiplyScalar(1.16).add(t);
+  return [p.toArray(), tgt, Math.min(84, fov + 2)];
 }
 if (MOBILE) {
   const f0 = fitMobile(camera.position.toArray(), controls.target.toArray(), camera.fov);
