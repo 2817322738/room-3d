@@ -501,7 +501,7 @@ box(2.36, 2.52, 0, 0.20, 0.10, 0.40, new THREE.MeshStandardMaterial({ color: 0x6
 const mirrorG = new THREE.Group();
 mirrorG.position.set(0.96, 0, 0.22);
 mirrorG.rotation.x = -0.094;
-mirrorG.rotation.y = -0.03;
+mirrorG.rotation.y = -0.20;
 const mGlass = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.78, 0.014), M.mirror);
 mGlass.position.set(0, 0.91, 0.012);
 const mFrame = new THREE.Mesh(new THREE.BoxGeometry(0.755, 1.82, 0.026), new THREE.MeshStandardMaterial({ color: 0xE8E6E0, roughness: 0.4, metalness: 0.2 }));
@@ -763,7 +763,7 @@ addLabel('衣架 1.35', 0.28, 2.2, 3.85);
 addLabel('入户门', 0.16, 1.55, 0.66);
 
 /* ---------- 烘一张环境贴图：镜子真的映房间，而不是一块灰板 ---------- */
-const cubeRT = new THREE.WebGLCubeRenderTarget(128, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const cubeRT = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 const cubeCam = new THREE.CubeCamera(0.25, 40, cubeRT);
 cubeCam.position.set(1.62, 1.38, 2.05);
 scene.add(cubeCam);
